@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LibriTTS-VI: A Public Corpus and Novel Methods for Efficient Voice Impression Control</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans JP', sans-serif;
+            background-color: #f8fafc;
+        }
+        .method-btn {
+            transition: all 0.15s ease-in-out;
+        }
+        .method-btn:hover {
+            transform: scale(1.05);
+            filter: brightness(1.1);
+        }
+        .method-btn:active {
+            transform: scale(0.98);
+            filter: brightness(0.9);
+        }
+        .method-btn.playing {
+            transform: scale(1.05);
+            box-shadow: 0 0 12px 2px rgba(13, 148, 136, 0.7); /* Teal glow */
+        }
+        /* Custom styles for range slider */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 8px;
+            background: #d1d5db; /* gray-300 */
+            border-radius: 9999px;
+            outline: none;
+            opacity: 0.7;
+            transition: opacity .2s;
+        }
+        input[type="range"]:hover {
+            opacity: 1;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            background: #0d9488; /* teal-600 */
+            cursor: pointer;
+            border-radius: 9999px;
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            background: #0d9488; /* teal-600 */
+            cursor: pointer;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+
+    <div class="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+
+        <header class="text-center my-8 md:my-12">
+            <h1 class="text-4xl md:text-5xl font-bold text-slate-900">
+                LibriTTS-VI: A Public Corpus and Novel Methods for Efficient Voice Impression Control
+            </h1>
+            <p class="mt-4 text-lg text-slate-600">
+                Junki Ohmura, Yuki Ito, Emiru Tsunoo, Toshiyuki Sekiya, Toshiyuki Kumakura. <br />
+                Sony Group Corporation
+            </p>
+            <div class="mt-6 flex justify-center gap-4">
+                <a href="#" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-2 px-4 rounded-lg transition-colors">
+                    Paper (PDF) (will be available)
+                </a>
+                <a href="https://github.com/sony/LibriTTS-VI" class="inline-flex items-center gap-2 bg-slate-700 hover:bg-slate-800 text-white font-bold py-2 px-4 rounded-lg transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>
+                    <span>Corpus</span>
+                </a>
+            </div>
+        </header>
+
+        <main class="py-8">
+            <section class="my-12">
+                <h2 class="text-2xl font-bold border-b-2 border-sky-500 pb-2 mb-4">Abstract</h2>
+                <p class="text-slate-700 leading-relaxed">
+                    Fine-grained control over voice impressions (e.g., making a voice brighter or calmer) is a key frontier for creating more controllable text-to-speech. However, this nascent field faces two key challenges: the lack of public, annotated corpus, and the problem of impression leakage, where the synthesized voice is undesirably influenced by the impression from the speaker's reference audio, rather than the separately specified target impression.
+                    To foster reproducible research, we introduce LibriTTS-VI, the first public voice impression dataset with clear annotation standards, built upon the LibriTTS-R corpus.
+                    To mitigate impression leakage, we propose two methods: 1) a data-driven training strategy that separately uses an utterance for speaker identity and another utterance from the same speaker for target impression, and 2) a novel reference-free model that generates the speaker embedding solely from the target impression, eliminating the need for a reference audio.
+                    Objective and subjective evaluations demonstrate significant improvement in controllability, with our best method reducing voice impression errors from 0.61 to 0.41 objectively, and from 1.15 to 0.92 subjectively, while maintaining high fidelity.
+                </p>
+            </section>
+
+            <section class="my-12">
+                <h2 class="text-2xl font-bold border-b-2 border-sky-500 pb-2 mb-4">Overview</h2>
+                <div class="bg-white p-4 rounded-lg shadow-md border border-slate-200">
+                    <img src="imgs/methods.png" 
+                         alt="Overview of the proposed method" class="w-full h-auto rounded-md"
+                         onerror="this.onerror=null;this.src='imgs/methods.png';">
+                    <p class="text-center text-slate-600 mt-2">Fig 1: Overview of the baseline (VIC-base) and the two proposed methods (VIC-sep and VIC-rfg).</p>
+                </div>
+            </section>
+
+            <section class="my-12">
+                <h2 class="text-2xl font-bold border-b-2 border-sky-500 pb-2 mb-4">Audio Demos for speaker 8555</h2>
+                <p class="text-slate-700 mb-6">
+                    Move the slider to select a modification level, then click a button to play the corresponding audio.
+                </p>
+                <div class="bg-white p-4 rounded-lg shadow-md border border-slate-200 overflow-x-auto">
+                    <table id="audio-table-8555" class="w-full border-collapse">
+                        <thead>
+                            <tr class="bg-slate-100">
+                                <th class="p-3 border border-slate-300 font-semibold text-slate-700 w-1/4 text-center">VI</th>
+                                <th class="p-3 border border-slate-300 font-semibold text-slate-700 w-3/4 text-center">Modulation Level</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="my-12">
+                <h2 class="text-2xl font-bold border-b-2 border-sky-500 pb-2 mb-4">Audio Demos for speaker 1089</h2>
+                <p class="text-slate-700 mb-6">
+                    Move the slider to select a modification level, then click a button to play the corresponding audio.
+                </p>
+                <div class="bg-white p-4 rounded-lg shadow-md border border-slate-200 overflow-x-auto">
+                    <table id="audio-table-1089" class="w-full border-collapse">
+                        <thead>
+                            <tr class="bg-slate-100">
+                                <th class="p-3 border border-slate-300 font-semibold text-slate-700 w-1/4 text-center">VI</th>
+                                <th class="p-3 border border-slate-300 font-semibold text-slate-700 w-3/4 text-center">Modulation Level</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="my-12">
+                <h2 class="text-2xl font-bold border-b-2 border-sky-500 pb-2 mb-4">LLM-generated Voice Impressions (speaker 8555)</h2>
+                <p class="text-slate-700 mb-6">
+                    Following the methodology of Voice Impression Control (VIC) [1], these voice impressions were generated by an LLM (Gemini 2.5 Pro) based on speaker 8555's neutral voice. Click a button to play the corresponding audio.
+                </p>
+                <div class="bg-white p-4 rounded-lg shadow-md border border-slate-200 overflow-x-auto">
+                    <table class="w-full border-collapse">
+                        <thead>
+                            <tr class="bg-slate-100">
+                                <th class="p-3 border border-slate-300 font-semibold text-slate-700 w-1/4 text-center">Target Style</th>
+                                <th class="p-3 border border-slate-300 font-semibold text-slate-700 w-3/4 text-center">Audio Samples & Details</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="border-b">
+                                <th class="p-3 border-r text-center text-sm font-medium bg-slate-50 align-top" rowspan="2">Neutral</th>
+                                <td class="p-3">
+                                    <div class="flex flex-row gap-2 justify-start w-full">
+                                        <button class="llm-audio-btn method-btn text-white font-bold text-sm py-2 px-4 rounded-md flex-1 bg-slate-500" data-src="audio/8555_neutral_orig.wav">base</button>
+                                        <button class="llm-audio-btn method-btn text-white font-bold text-sm py-2 px-4 rounded-md flex-1 bg-sky-600" data-src="audio/8555_neutral_sep.wav">sep</button>
+                                        <button class="llm-audio-btn method-btn text-white font-bold text-sm py-2 px-4 rounded-md flex-1 bg-teal-600" data-src="audio/8555_neutral_rfg.wav">rfg</button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr class="border-b">
+                                <td class="p-3">
+                                    <details class="text-sm">
+                                        <summary class="cursor-pointer font-medium text-sky-600 hover:text-sky-800">Show neutral VIs</summary>
+                                        <div class="mt-2 p-4 bg-slate-50 rounded-lg border border-slate-200">
+                                            <h4 class="font-semibold text-slate-800">Neutral VIs</h4>
+<pre class="bg-white p-3 rounded-md mt-1 overflow-x-auto text-xs"><code>
+# Impresseions
+## {
+##     "low-high": 5.640702247619629,
+##     "m-f": 6.366395950317383,
+##     "clear-hoarse": 3.642221450805664,
+##     "calm-restless": 3.2887918949127197,
+##     "powerful-weak": 4.879675388336182,
+##     "youthful-aged": 3.544085741043091,
+##     "thick-thin": 3.981926679611206,
+##     "firm-relaxed": 4.565456390380859,
+##     "dark-bright": 3.752795934677124,
+##     "cold-warm": 4.111004829406738,
+##     "speed": 4.218106858506785,
+## },
+</code></pre>
+                                        </div>
+                                    </details>
+                                </td>
+                            </tr>
+
+                            <tr class="border-b">
+                                <th class="p-3 border-r text-center text-sm font-medium bg-slate-50 align-top" rowspan="2">Sleepy</th>
+                                <td class="p-3">
+                                    <div class="flex flex-row gap-2 justify-start w-full">
+                                        <button class="llm-audio-btn method-btn text-white font-bold text-sm py-2 px-4 rounded-md flex-1 bg-slate-500" data-src="audio/8555_sleepy_orig.wav">base</button>
+                                        <button class="llm-audio-btn method-btn text-white font-bold text-sm py-2 px-4 rounded-md flex-1 bg-sky-600" data-src="audio/8555_sleepy_sep.wav">sep</button>
+                                        <button class="llm-audio-btn method-btn text-white font-bold text-sm py-2 px-4 rounded-md flex-1 bg-teal-600" data-src="audio/8555_sleepy_rfg.wav">rfg</button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr class="border-b">
+                                <td class="p-3">
+                                    <details class="text-sm">
+                                        <summary class="cursor-pointer font-medium text-sky-600 hover:text-sky-800">Show Prompt & LLM Output</summary>
+                                        <div class="mt-2 p-4 bg-slate-50 rounded-lg border border-slate-200">
+                                            <h4 class="font-semibold text-slate-800">Prompt to LLM</h4>
+<pre class="bg-white p-3 rounded-md mt-1 overflow-x-auto text-xs"><code># Task
+## We have data evaluating the impression of a voice based on the following 11 impressions, using a continuous scale from 1 to 7.
+## The score for each impression represents the score in a neutral state.
+## Generate scores for when the speaker speaks in the target speaking style.
+## The output should be in JSON format for each impression.
+
+# Impresseions
+## {
+##     "low-high": 5.640702247619629,
+##     "m-f": 6.366395950317383,
+##     "clear-hoarse": 3.642221450805664,
+##     "calm-restless": 3.2887918949127197,
+##     "powerful-weak": 4.879675388336182,
+##     "youthful-aged": 3.544085741043091,
+##     "thick-thin": 3.981926679611206,
+##     "firm-relaxed": 4.565456390380859,
+##     "dark-bright": 3.752795934677124,
+##     "cold-warm": 4.111004829406738,
+##     "speed": 4.218106858506785,
+## },
+
+# Target
+## Sleepy</code></pre>
+                                            <h4 class="font-semibold text-slate-800 mt-4">LLM Output</h4>
+<pre class="bg-white p-3 rounded-md mt-1 overflow-x-auto text-xs"><code>{
+    "low-high": 3.140702247619629,
+    "m-f": 5.366395950317383,
+    "clear-hoarse": 5.642221450805664,
+    "calm-restless": 1.2887918949127197,
+    "powerful-weak": 6.379675388336182,
+    "youthful-aged": 4.044085741043091,
+    "thick-thin": 2.981926679611206,
+    "firm-relaxed": 6.565456390380859,
+    "dark-bright": 2.252795934677124,
+    "cold-warm": 4.911004829406738,
+    "speed": 1.7181068585067854
+}</code></pre>
+                                        </div>
+                                    </details>
+                                </td>
+                            </tr>
+
+                            <tr class="border-b">
+                                <th class="p-3 border-r text-center text-sm font-medium bg-slate-50 align-top" rowspan="2">Urgent, attention grabbing</th>
+                                <td class="p-3">
+                                    <div class="flex flex-row gap-2 justify-start w-full">
+                                        <button class="llm-audio-btn method-btn text-white font-bold text-sm py-2 px-4 rounded-md flex-1 bg-slate-500" data-src="audio/8555_urgent_orig.wav">base</button>
+                                        <button class="llm-audio-btn method-btn text-white font-bold text-sm py-2 px-4 rounded-md flex-1 bg-sky-600" data-src="audio/8555_urgent_sep.wav">sep</button>
+                                        <button class="llm-audio-btn method-btn text-white font-bold text-sm py-2 px-4 rounded-md flex-1 bg-teal-600" data-src="audio/8555_urgent_rfg.wav">rfg</button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr class="border-b">
+                                <td class="p-3">
+                                    <details class="text-sm">
+                                        <summary class="cursor-pointer font-medium text-sky-600 hover:text-sky-800">Show Prompt & LLM Output</summary>
+                                        <div class="mt-2 p-4 bg-slate-50 rounded-lg border border-slate-200">
+                                            <h4 class="font-semibold text-slate-800">Prompt to LLM</h4>
+<pre class="bg-white p-3 rounded-md mt-1 overflow-x-auto text-xs"><code># Task
+## We have data evaluating the impression of a voice based on the following 11 impressions, using a continuous scale from 1 to 7.
+## The score for each impression represents the score in a neutral state.
+## Generate scores for when the speaker speaks in the target speaking style.
+## The output should be in JSON format for each impression.
+
+# Impresseions
+## {
+##     "low-high": 5.640702247619629,
+##     "m-f": 6.366395950317383,
+##     "clear-hoarse": 3.642221450805664,
+##     "calm-restless": 3.2887918949127197,
+##     "powerful-weak": 4.879675388336182,
+##     "youthful-aged": 3.544085741043091,
+##     "thick-thin": 3.981926679611206,
+##     "firm-relaxed": 4.565456390380859,
+##     "dark-bright": 3.752795934677124,
+##     "cold-warm": 4.111004829406738,
+##     "speed": 4.218106858506785,
+## },
+
+# Target
+## Urgent, attention grabbing</code></pre>
+                                            <h4 class="font-semibold text-slate-800 mt-4">LLM Output</h4>
+<pre class="bg-white p-3 rounded-md mt-1 overflow-x-auto text-xs"><code>{
+    "low-high": 6.640702247619629,
+    "m-f": 6.666395950317383,
+    "clear-hoarse": 1.642221450805664,
+    "calm-restless": 5.78879189491272,
+    "powerful-weak": 2.3796753883361816,
+    "youthful-aged": 3.544085741043091,
+    "thick-thin": 2.981926679611206,
+    "firm-relaxed": 1.5654563903808594,
+    "dark-bright": 5.752795934677124,
+    "cold-warm": 3.6110048294067383,
+    "speed": 6.718106858506785
+}</code></pre>
+                                        </div>
+                                    </details>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="my-12">
+                <h2 class="text-2xl font-bold border-b-2 border-sky-500 pb-2 mb-4">References</h2>
+                <p class="text-slate-700 mb-6">
+                    [1] K. Fujita, et al., "Voice Impression Control in Zero-Shot TTS", Interspeech 2025.
+                </p>
+                <p class="text-slate-700 mb-6">
+                    [2] Y. Koizumi, et al., "LibriTTS-R: Restoration of a Large-Scale Multi-Speaker TTS Corpus", Interspeech 2023.
+                </p>
+            </section>
+                
+
+        </main>
+
+        <footer class="text-center mt-16 mb-8 text-slate-500">
+            <p>&copy; Copyright 2025 Sony Group Corporation.</p>
+        </footer>
+
+    </div>
+
+    <audio id="audio-player"></audio>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const audioDirectory = 'audio';
+            
+            const methods = [
+                { label: 'base', id: 'orig', color: 'bg-slate-500' },
+                { label: 'sep', id: 'sep', color: 'bg-sky-600' },
+                { label: 'rfg', id: 'rfg', color: 'bg-teal-600' }
+            ];
+
+            const verticalAxisData = [
+                { type: 'A', label: "A) Low-High" }, 
+                { type: 'B', label: "B) Masculine-Feminine" },
+                { type: 'C', label: "C) Clear-Hoarse" }, 
+                { type: 'D', label: "D) Calm-Restless" },
+                { type: 'E', label: "E) Powerful-Weak" }, 
+                { type: 'F', label: "F) Youthful-Aged" },
+                { type: 'G', label: "G) Thick-Thin" }, 
+                { type: 'H', label: "H) Firm-Relaxed" },
+                { type: 'I', label: "I) Dark-Bright" }, 
+                { type: 'J', label: "J) Cold-Warm" },
+                { type: 'K', label: "K) Slow-Fast" }
+            ];
+            
+            const audioPlayer = document.getElementById('audio-player');
+            let currentlyPlayingButton = null;
+
+            const stopPlayback = () => {
+                audioPlayer.pause();
+                audioPlayer.currentTime = 0;
+                if (currentlyPlayingButton) {
+                    currentlyPlayingButton.classList.remove('playing');
+                    currentlyPlayingButton = null;
+                }
+            };
+
+            audioPlayer.addEventListener('ended', stopPlayback);
+            audioPlayer.addEventListener('pause', stopPlayback);
+
+            // Function to generate an audio demo table for a specific speaker
+            const createAudioTable = (spkId, tableId) => {
+                const tableBody = document.querySelector(`#${tableId} tbody`);
+                if (!tableBody) return;
+
+                verticalAxisData.forEach(axis => {
+                    const row = document.createElement('tr');
+                    row.classList.add('border-b');
+
+                    const headerCell = document.createElement('th');
+                    headerCell.textContent = axis.label;
+                    headerCell.classList.add('p-3', 'border-r', 'text-left', 'text-sm', 'font-medium', 'bg-slate-50', 'whitespace-nowrap');
+                    row.appendChild(headerCell);
+
+                    const demoCell = document.createElement('td');
+                    demoCell.classList.add('p-3');
+                    
+                    const demoContainer = document.createElement('div');
+                    demoContainer.classList.add('flex', 'flex-col', 'items-center', 'gap-3', 'w-full');
+
+                    const sliderWrapper = document.createElement('div');
+                    sliderWrapper.classList.add('flex-grow', 'flex', 'items-center', 'gap-3', 'w-full');
+                    
+                    const slider = document.createElement('input');
+                    slider.type = 'range';
+                    slider.min = -3;
+                    slider.max = 3;
+                    slider.step = 1;
+                    slider.value = 0;
+                    
+                    const valueDisplay = document.createElement('span');
+                    valueDisplay.textContent = '0';
+                    valueDisplay.classList.add('font-mono', 'text-lg', 'font-semibold', 'text-slate-700', 'w-8', 'text-center');
+
+                    slider.addEventListener('input', () => {
+                        const val = slider.value;
+                        valueDisplay.textContent = val > 0 ? `+${val}` : val;
+                    });
+                    
+                    sliderWrapper.appendChild(slider);
+                    sliderWrapper.appendChild(valueDisplay);
+
+                    const buttonContainer = document.createElement('div');
+                    buttonContainer.classList.add('flex', 'flex-row', 'gap-2', 'justify-start', 'w-full');
+
+                    methods.forEach(method => {
+                        const button = document.createElement('button');
+                        button.textContent = method.label;
+                        button.classList.add(
+                            'method-btn', 'text-white', 'font-bold', 'text-sm',
+                            'py-2', 'px-4', 'rounded-md', 'flex-1', method.color
+                        );
+                        
+                        button.addEventListener('click', () => {
+                            if (currentlyPlayingButton === button) {
+                                stopPlayback();
+                                return;
+                            }
+                            stopPlayback();
+                            
+                            const level = slider.value;
+                            const levelStr = level > 0 ? `+${level}` : String(level);
+                            const fileName = `${spkId}_${axis.type}_${levelStr}_${method.id}.wav`;
+                            const filePath = `${audioDirectory}/${fileName}`;
+                            
+                            audioPlayer.src = filePath;
+                            audioPlayer.play().catch(e => console.error(`Could not play ${fileName}:`, e));
+                            
+                            button.classList.add('playing');
+                            currentlyPlayingButton = button;
+                            // console.log printing file
+                            console.log(`Playing file: ${fileName}`);
+                        });
+                        
+                        buttonContainer.appendChild(button);
+                    });
+
+                    demoContainer.appendChild(sliderWrapper);
+                    demoContainer.appendChild(buttonContainer);
+                    demoCell.appendChild(demoContainer);
+                    row.appendChild(demoCell);
+
+                    tableBody.appendChild(row);
+                });
+            };
+
+            // Generate tables for both speakers
+            createAudioTable('8555', 'audio-table-8555');
+            createAudioTable('1089', 'audio-table-1089');
+
+            // Setup for LLM-generated audio buttons
+            const llmButtons = document.querySelectorAll('.llm-audio-btn');
+            llmButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    if (currentlyPlayingButton === button) {
+                        stopPlayback();
+                        return;
+                    }
+                    stopPlayback();
+
+                    const filePath = button.dataset.src;
+                    if (filePath) {
+                        audioPlayer.src = filePath;
+                        audioPlayer.play().catch(e => console.error(`Could not play ${filePath}:`, e));
+                        
+                        button.classList.add('playing');
+                        currentlyPlayingButton = button;
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>
