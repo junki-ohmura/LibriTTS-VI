@@ -88,10 +88,13 @@
             <section class="my-12">
                 <h2 class="text-2xl font-bold border-b-2 border-sky-500 pb-2 mb-4">Abstract</h2>
                 <p class="text-slate-700 leading-relaxed">
-                    Fine-grained control over voice impressions (e.g., making a voice brighter or calmer) is a key frontier for creating more controllable text-to-speech. However, this nascent field faces two key challenges: the lack of public, annotated corpus, and the problem of impression leakage, where the synthesized voice is undesirably influenced by the impression from the speaker's reference audio, rather than the separately specified target impression.
-                    To foster reproducible research, we introduce LibriTTS-VI, the first public voice impression dataset with clear annotation standards, built upon the LibriTTS-R corpus.
-                    To mitigate impression leakage, we propose two methods: 1) a data-driven training strategy that separately uses an utterance for speaker identity and another utterance from the same speaker for target impression, and 2) a novel reference-free model that generates the speaker embedding solely from the target impression, eliminating the need for a reference audio.
-                    Objective and subjective evaluations demonstrate significant improvement in controllability, with our best method reducing voice impression errors from 0.61 to 0.41 objectively, and from 1.15 to 0.92 subjectively, while maintaining high fidelity.
+                    Fine-grained control over voice impressions (e.g., making a voice brighter or calmer) is a key frontier for creating more controllable text-to-speech.
+                    However, this nascent field faces two key challenges.
+                    The first is the problem of impression leakage, where the synthesized voice is undesirably influenced by the speaker's reference audio, rather than the separately specified target impression, and the second is the lack of a public, annotated corpus.
+                    To mitigate impression leakage, we propose two methods: 1) a training strategy that separately uses an utterance for speaker identity and another utterance of the same speaker for target impression, and 2) a novel reference-free model that generates a speaker embedding solely from the target impression, achieving the benefits of improved robustness against the leakage and the convenience of reference-free generation.
+                    Objective and subjective evaluations demonstrate a significant improvement in controllability.
+                    Our best method reduced the mean squared error of 11-dimensional voice impression vectors from 0.61 to 0.41 objectively and from 1.15 to 0.92 subjectively, while maintaining high fidelity.
+                    To foster reproducible research, we introduce LibriTTS-VI, the first public voice impression dataset released with clear annotation standards, built upon the LibriTTS-R corpus.
                 </p>
             </section>
 
